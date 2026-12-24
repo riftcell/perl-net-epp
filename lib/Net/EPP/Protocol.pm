@@ -73,7 +73,7 @@ sub get_frame {
     my ($class, $fh) = @_;
 
     my $hdr;
-    if (!defined($fh->read($hdr, 4))) {
+    if (!defined($fh->read($hdr, 4)) || length($hdr) < 4) {
         croak("Got a bad frame length from peer - connection closed?");
 
     } else {
@@ -95,6 +95,15 @@ sub get_frame {
                 $fh->read($buffer, ($length - length($xml)));
                 last if (length($buffer) == 0);    # in case the socket has closed
                 $xml .= $buffer;
+            }
+
+            #
+            # a short read means the peer closed the connection (or the read
+            # failed) part way through the frame: don't return the partial XML
+            # as if it were the whole frame.
+            #
+            if (length($xml) < $length) {
+                croak(sprintf('Connection closed after %d of %d bytes of the frame', length($xml), $length));
             }
 
             return $xml;
