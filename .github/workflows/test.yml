@@ -1,0 +1,32 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: perl ${{ matrix.perl }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ["5.40", "5.36", "5.32", "5.26"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+
+      - name: Install libxml2
+        run: sudo apt-get install -y libxml2-dev
+
+      - name: Install dependencies
+        run: cpanm --notest --installdeps .
+
+      - name: Test
+        run: prove -l t
